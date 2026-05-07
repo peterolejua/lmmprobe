@@ -199,10 +199,11 @@ List Compute_Expectations(const List &Tt_invR_T, double sigma2_lmm_value,
       Vt_bb_vec[i] = arma::solve(A, arma::eye(number_re, number_re));
     }
 
-    // Vt_Wb = Vt_bb * (Tt_invR * W_ast_var) / sigma2_lmm?
-    // Wait, the original was: Vt_bb * (Tt_invR * W_ast_var)
-    // Let's stick to the original logic
-    Vt_Wb_vec[i] = Vt_bb_vec[i] * (Tt_invR_vec[i] * W_ast_var_vec[i]);
+    // OLD R reference (parallel_functions.R::Vt_Wb_by_j_part_fun):
+    //   solve(Tt_invR_T + sigma2 * inv_b_var) * Tt_invR * W_ast_var
+    // Since solve(Tt_invR_T + sigma2 * inv_b_var) == (1/sigma2) * Vt_bb,
+    // Vt_Wb must be divided by sigma2_lmm_value.
+    Vt_Wb_vec[i] = Vt_bb_vec[i] * (Tt_invR_vec[i] * W_ast_var_vec[i]) / sigma2_lmm_value;
 
     arma::vec T_col0 = curr_T_vec[i].col(0);
     double Vt00 = Vt_bb_vec[i](0, 0);
