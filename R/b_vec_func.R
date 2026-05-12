@@ -42,12 +42,18 @@ b_vec_func <- function(W_ast, ID, Tt_invR, Y_split, fit, intercept_split, X_spli
 
   if (number_re == 1) {
     b_vec_int <- unlist(b_vec)
+    # Force mean of random intercepts to zero. The intercept fixed effect and
+    # the random-intercept mean are not separately identifiable, so otherwise
+    # one can drift to +Inf while the other drifts to -Inf.
+    b_vec_int <- b_vec_int - mean(b_vec_int)
     b_vec_slope <- NULL
   } else {
-    # Use vapply or matrix operations for efficiency
     b_vec_mat <- do.call(cbind, b_vec)
     b_vec_int <- b_vec_mat[1, ]
     b_vec_slope <- b_vec_mat[2, ]
+    # Force means to zero (same identifiability reason as above).
+    b_vec_int <- b_vec_int - mean(b_vec_int)
+    b_vec_slope <- b_vec_slope - mean(b_vec_slope)
   }
 
   out <- list(W_ast_split = W_ast_split, b_vec = b_vec, b_vec_int = b_vec_int, b_vec_slope = b_vec_slope)
