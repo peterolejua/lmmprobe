@@ -822,8 +822,6 @@ lmmprobe <- function(
     " Convergence Crit=", round(Xt_conv1_W, digits = 3)
   )
 
-  df <- N - 1
-
   ## This part estimates the last b_var ####
   if (number_re == 1) {
     b_var <- mean(unlist(b2_vec))
@@ -867,9 +865,12 @@ lmmprobe <- function(
 
   # Variance of predictions for data ####
   Y_pred <- Xt_c %*% c_coefs
-  sigma2_c <- sum((Y - Y_pred)^2) / df
-  # sandwich style estimator
-  VCV <- sigma2_c * XXt_c_inv %*% crossprod(Xt_c) %*% XXt_c_inv
+  # sandwich style estimator. sigma2_lmm is the residual variance estimate
+  # from the iteration; the older sigma2_c sandwich numerator was derived
+  # from a different df definition and only fed into prediction intervals
+  # that were not part of the paper. Using sigma2_lmm keeps a single,
+  # paper-consistent variance estimate.
+  VCV <- sigma2_lmm * XXt_c_inv %*% crossprod(Xt_c) %*% XXt_c_inv
 
   prediction_var <- pred_var(
     W_ast,
@@ -894,10 +895,10 @@ lmmprobe <- function(
 
   if (number_re == 2) {
     var_Yhat_new_train_sigma2_c <-
-      (prediction_var$var_Yhat_new_train + sigma2_c)
+      (prediction_var$var_Yhat_new_train + sigma2_lmm)
   } else {
     var_Yhat_new_train_sigma2_c <-
-      (prediction_var$var_Yhat_new_train + sigma2_c)[, 1]
+      (prediction_var$var_Yhat_new_train + sigma2_lmm)[, 1]
   }
 
   # Saving beta coefficients for each variable ####
@@ -1060,7 +1061,7 @@ lmmprobe <- function(
     )
 
     var_Yhat_new <- prediction_var_new$var_Yhat_new_train
-    var_Yhat_new_sigma2_c <- var_Yhat_new + sigma2_c
+    var_Yhat_new_sigma2_c <- var_Yhat_new + sigma2_lmm
   } # End test calculations
 
   # Cleanup not needed for future
@@ -1073,7 +1074,6 @@ lmmprobe <- function(
     gamma = delta,
     preds = Y_pred,
     var_Yhat_new_train = prediction_var$var_Yhat_new_train,
-    sigma2_c = sigma2_c,
     var_Yhat_new_train_sigma2_c = var_Yhat_new_train_sigma2_c,
     PI_lower = c(Y_pred - var_Yhat_new_train_sigma2_c),
     PI_upper = Y_pred + var_Yhat_new_train_sigma2_c,
