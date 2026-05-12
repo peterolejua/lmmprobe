@@ -26,12 +26,14 @@ calib <- function(
       inv_b_var <- solve(b_var)
 
       if (is.null(Vt_bb_by_j_part)) {
-        Vt_bb_by_j_part <- Compute_Posterior_Var(
-          Tt_invR_T = Tt_invR_T,
-          b_vec = b_vec,
-          sigma2_lmm = sigma2_lmm,
-          inv_b_var = inv_b_var,
-          n_subj = n_subj
+        # See note in calib_final.R: Compute_Posterior_Var returns the
+        # second moment V_b + b b' (it is used to build b2_vec). Here we
+        # need only the posterior covariance V_b — the downstream
+        # E_b1_squared_fun adds the (T*b)^2 term itself.
+        Vt_bb_by_j_part <- future.apply::future_lapply(1:n_subj,
+          FUN = Vt_bb_by_j_part_fun,
+          Tt_invR_T = Tt_invR_T, sigma2_lmm_value = sigma2_lmm,
+          inv_b_var_value = inv_b_var
         )
       }
 

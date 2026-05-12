@@ -33,12 +33,17 @@ calib_final <- function(
       inv_b_var <- solve(b_var)
 
       if (is.null(Vt_bb_by_j_part)) {
-        Vt_bb_by_j_part <- Compute_Posterior_Var(
-          Tt_invR_T = Tt_invR_T,
-          b_vec = b_vec,
-          sigma2_lmm = sigma2_lmm,
-          inv_b_var = inv_b_var,
-          n_subj = n_subj
+        # NOTE: do NOT use Compute_Posterior_Var here. That C++ function is
+        # named for the second moment E[bb'] = V_b + b b' (its result is used
+        # to build b2_vec). Here we need ONLY the posterior covariance V_b,
+        # because E_b1_squared_fun / E_b2_squared_fun add the (T*b)^2 term
+        # themselves — using V_b + bb' would double-count it and inflate
+        # the (3,3), (3,4), (4,4) entries of XXt_c by roughly a factor of 2,
+        # crushing c_coefs[3] and c_coefs[4] by the same factor.
+        Vt_bb_by_j_part <- future.apply::future_lapply(1:n_subj,
+          FUN = Vt_bb_by_j_part_fun,
+          Tt_invR_T = Tt_invR_T, sigma2_lmm_value = sigma2_lmm,
+          inv_b_var_value = inv_b_var
         )
       }
 
